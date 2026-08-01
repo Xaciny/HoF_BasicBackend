@@ -1,7 +1,7 @@
 use std::{env, net::SocketAddr};
 
 use anyhow::Context;
-use hof_basic_backend::app;
+use hof_family_service::app;
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 use tracing::info;
@@ -21,19 +21,21 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("failed to connect to PostgreSQL")?;
     sqlx::migrate!()
+        .set_ignore_missing(true)
         .run(&db)
         .await
         .context("failed to run migrations")?;
 
     let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".into());
     let port = env::var("PORT")
-        .unwrap_or_else(|_| "3000".into())
+        .unwrap_or_else(|_| "3002".into())
         .parse::<u16>()?;
     let address: SocketAddr = format!("{host}:{port}").parse()?;
     let listener = TcpListener::bind(address).await?;
     info!(%address, "HTTP server started");
 
-    axum::serve(listener, app(db))
+    let jwt_secret = env::var("JWT_SECRET").context("JWT_SECRET must be set")?;
+    axum::serve(listener, app(db, jwt_secret))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())

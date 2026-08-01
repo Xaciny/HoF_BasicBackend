@@ -7,6 +7,7 @@ use uuid::Uuid;
 pub struct Family {
     pub id: Uuid,
     pub name: String,
+    pub invite_code: String,
     pub created_at: DateTime<Utc>,
 }
 
@@ -64,4 +65,41 @@ pub struct FamilyTree {
     pub family: Family,
     pub people: Vec<Person>,
     pub relationships: Vec<Relationship>,
+    pub memories: Vec<Memory>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct Membership {
+    pub family_id: Uuid,
+    pub family_name: String,
+    pub invite_code: String,
+    pub role: String,
+    pub person_id: Option<Uuid>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct JoinFamily {
+    pub invite_code: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LinkSelf {
+    pub person_id: Uuid,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct Memory {
+    pub id: Uuid,
+    pub family_id: Uuid,
+    pub person_id: Uuid,
+    pub author_user_id: Uuid,
+    pub body: String,
+    pub occurred_on: Option<NaiveDate>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateMemory {
+    pub body: String,
+    pub occurred_on: Option<NaiveDate>,
 }
